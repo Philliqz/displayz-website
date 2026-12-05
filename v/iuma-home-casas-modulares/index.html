@@ -41,22 +41,27 @@
 :root { --violet:#8D00A6; --blue:#0172DC; --teal:#017352; --red:#5C0000; --line:#241a30; --muted:#b9b3c2;
   --grad:linear-gradient(90deg,var(--red) 0%,var(--violet) 12%,var(--blue) 65%,var(--teal) 100%); }
 * { box-sizing:border-box; margin:0; }
-html { background:#000; color:#fff; font-family:'Inter',sans-serif; scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
-body { background:radial-gradient(120% 50% at 50% 0, rgba(141,0,166,.28), transparent 70%), #000; }
+html { background:#0a0510; color:#fff; font-family:'Inter',sans-serif; scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body { background:radial-gradient(90% 700px at 10% 0, rgba(141,0,166,.8), transparent 70%),
+  radial-gradient(80% 600px at 100% 12%, rgba(1,114,220,.6), transparent 70%),
+  radial-gradient(90% 600px at 0 62%, rgba(1,115,82,.5), transparent 70%),
+  radial-gradient(80% 500px at 100% 100%, rgba(141,0,166,.55), transparent 70%),
+  radial-gradient(60% 400px at 100% 0, rgba(140,10,10,.55), transparent 70%), #0a0510; }
 a { color:inherit; }
 .pantalla { min-height:100svh; display:flex; flex-direction:column; align-items:center; padding:calc(30px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
 header { width:100%; display:flex; justify-content:center; padding-bottom:10px; }
 header img { height:26px; display:block; }
 .centro { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
-.caja { position:relative; --a:1920 / 1080; width:min(100%, 720px, max(200px, calc((100svh - 400px) * var(--a)))); aspect-ratio:var(--a);
-  border-radius:22px; overflow:hidden; background:#000; border:1px solid var(--line); box-shadow:0 18px 60px rgba(141,0,166,.25); }
+.caja { position:relative; --a:1920 / 1080; width:min(100%, 720px, max(200px, calc((100svh - 370px) * var(--a)))); aspect-ratio:var(--a);
+  border-radius:22px; overflow:hidden; background:#000; border:1px solid rgba(255,255,255,.18); box-shadow:0 18px 60px rgba(0,0,0,.45); }
+.caja video::-webkit-media-controls-mute-button, .caja video::-webkit-media-controls-volume-slider, .caja video::-webkit-media-controls-fullscreen-button { display:none; }
 .caja video { width:100%; height:100%; object-fit:contain; display:block; background:#000; }
-.controles { display:flex; gap:10px; width:100%; max-width:420px; justify-content:center; }
-.ctl { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 10px; white-space:nowrap; border-radius:999px; border:1px solid #3a2d49;
-  background:rgba(255,255,255,.06); color:#fff; font:600 14px 'Inter',sans-serif; cursor:pointer; }
-.ctl svg { width:20px; height:20px; fill:currentColor; flex-shrink:0; }
+.controles { display:flex; gap:16px; justify-content:center; }
+.ctl { width:54px; height:54px; display:grid; place-items:center; border-radius:50%; border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.14); color:#fff; cursor:pointer; backdrop-filter:blur(6px); }
+.ctl svg { width:26px; height:26px; fill:currentColor; }
 .ctl.on { background:#fff; color:#000; border-color:#fff; }
-.ctl:active { filter:brightness(1.15); }
+.ctl:active { filter:brightness(1.15); transform:scale(.96); }
 .info { width:100%; max-width:420px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; }
 h1 { font:700 clamp(22px,6vw,30px)/1.1 'Space Grotesk',sans-serif; text-wrap:balance; }
 .info p { color:var(--muted); font-size:15px; }
@@ -95,8 +100,8 @@ h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
       <video id="v" src="https://displayz-videos.displayz.workers.dev/portfolio/iuma-home/video/casas-modulares.mp4" poster="/portfolio/iuma-home/video/casas-modulares.jpg" playsinline muted autoplay loop controls preload="auto"></video>
     </div>
     <div class="controles">
-      <button class="ctl" id="audio" type="button"></button>
-      <button class="ctl" id="pantalla" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 4h-4v2h6v-6h-2z"/></svg>Pantalla completa</button>
+      <button class="ctl" id="audio" type="button" aria-label="Activar audio" title="Audio"></button>
+      <button class="ctl" id="pantalla" type="button" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 4h-4v2h6v-6h-2z"/></svg></button>
     </div>
     <main class="info">
       <h1>Casas modulares</h1>
@@ -117,10 +122,10 @@ h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
 <script>
 (function () {
   var v = document.getElementById('v'), a = document.getElementById('audio'), p = document.getElementById('pantalla');
-  var MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>Activar audio';
-  var SUENA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Silenciar';
+  var MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>';
+  var SUENA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
   // El navegador solo deja arrancar solo un video mudo; el toque del botón es el que activa el audio.
-  function pintar() { a.innerHTML = v.muted ? MUDO : SUENA; a.classList.toggle('on', !v.muted); }
+  function pintar() { a.innerHTML = v.muted ? MUDO : SUENA; a.classList.toggle('on', !v.muted); a.setAttribute('aria-label', v.muted ? 'Activar audio' : 'Silenciar'); }
   a.addEventListener('click', function () { v.muted = !v.muted; if (!v.muted) { v.volume = 1; v.play(); } });
   v.addEventListener('volumechange', pintar);
   p.addEventListener('click', function () {
