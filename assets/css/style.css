@@ -756,6 +756,12 @@ body:has(:fullscreen) .wa-float { display: none !important; }
 .feed-btn:disabled { opacity: 0.3; cursor: default; }
 .feed-btn svg { width: 22px; height: 22px; fill: currentColor; }
 .feed-cerrar { top: calc(14px + env(safe-area-inset-top)); right: 14px; }
+.feed-compartir { top: calc(70px + env(safe-area-inset-top)); right: 14px; }
+.feed-compartir[hidden] { display: none; }
+.vp-btn[hidden] { display: none; }
+.toast-enlace { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 3000; padding: 10px 18px;
+  border-radius: 999px; background: var(--color-white); color: var(--color-black); font: 600 14px var(--font-body); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast-enlace.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .feed-sonido { top: calc(14px + env(safe-area-inset-top)); left: 14px; }
 .feed-sonido[aria-pressed="true"] { background: var(--color-white); color: var(--color-black); }
 .feed-arriba, .feed-abajo { display: none; right: 24px; }

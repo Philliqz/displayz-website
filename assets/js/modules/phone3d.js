@@ -3,8 +3,8 @@
 // La pantalla dibuja los reels de los datos (o, sin ellos, las fotos de .phone-screen).
 // Si no hay WebGL o falla la carga, queda el celular CSS tal cual.
 import { fetchCompanies } from './data-store.js';
-import { svg } from './video-modal.js?v=20261113-2';
-import * as Feed from './reels-feed.js?v=20261113-2';
+import { svg } from './video-modal.js?v=20261205-1';
+import * as Feed from './reels-feed.js?v=20261205-1';
 
 // Audio del teléfono (fundador, 2026-11-13): arranca en silencio; con el botón suena solo el reel
 // en pantalla y solo mientras el teléfono se ve (al bajar por la página se calla). Los videos del

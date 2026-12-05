@@ -3,7 +3,7 @@
 // pantalla completa. El modal se abre creciendo desde el centro. Avisa con los eventos
 // 'video-modal:abierto' / 'video-modal:cerrado' en document para que el resto de la página se calle.
 // init() se llama dos veces por página porque las miniaturas se crean async; el guard evita atar dos veces.
-import { ARCHIVO_RE } from './video-provider.js';
+import { ARCHIVO_RE, enlaceDeVideo } from './video-provider.js';
 
 let boundStatic = false;
 const mmss = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -13,9 +13,29 @@ export const ICONO = {
   sonido: '<path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>',
   mudo: '<path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/>',
   siguiente: '<path d="M6 5v14l9-7zM16 5h2.5v14H16z"/>',
+  compartir: '<path d="M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8a3 3 0 1 0-3-3c0 .2 0 .5.1.7L8 9.8A3 3 0 0 0 6 9a3 3 0 1 0 0 6c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6a2.9 2.9 0 1 0 3-2.9z"/>',
   pantalla: '<path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 4h-4v2h6v-6h-2z"/>',
 };
 export const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[k]}</svg>`;
+
+// Comparte el link de un video: hoja nativa del celular o, en PC, lo copia al portapapeles y avisa.
+export async function compartir(url) {
+  if (navigator.share) {
+    try { await navigator.share({ url, title: 'Displayz.Studio' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); } catch (e) { window.prompt('Copia el enlace:', url); return; }
+  let t = document.querySelector('.toast-enlace');
+  if (!t) {
+    t = document.createElement('div');
+    t.className = 'toast-enlace';
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+  }
+  t.textContent = 'Enlace copiado';
+  t.classList.add('is-visible');
+  clearTimeout(t.cierre);
+  t.cierre = setTimeout(() => t.classList.remove('is-visible'), 2200);
+}
 
 export function init() {
   const overlay = document.getElementById('video-modal');
@@ -71,6 +91,7 @@ function reproductor(overlay, frame) {
       <span class="vp-tiempo" data-vp="actual">0:00</span>
       <input class="vp-progreso" data-vp="progreso" type="range" min="0" max="1000" value="0" step="1" aria-label="Avance del video">
       <span class="vp-tiempo" data-vp="total">0:00</span>
+      <button type="button" class="vp-btn" data-vp="compartir" aria-label="Compartir el link de este video" hidden>${svg('compartir')}</button>
       <button type="button" class="vp-btn" data-vp="sonido" aria-label="Silenciar">${svg('sonido')}</button>
       <button type="button" class="vp-btn" data-vp="pantalla" aria-label="Pantalla completa">${svg('pantalla')}</button>
     </div>
@@ -131,6 +152,8 @@ function reproductor(overlay, frame) {
   v.addEventListener('click', alternar);
   play.addEventListener('click', alternar);
   sonido.addEventListener('click', () => { v.muted = !v.muted; });
+  const comp = $('compartir');
+  comp.addEventListener('click', () => compartir(comp.dataset.url));
   $('pantalla').addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (caja.requestFullscreen) caja.requestFullscreen().catch(() => {});
@@ -148,6 +171,9 @@ function reproductor(overlay, frame) {
     caja,
     alternar,
     cargar(src) {
+      const enlace = enlaceDeVideo(src);
+      comp.hidden = !enlace;
+      comp.dataset.url = enlace || '';
       v.muted = false;
       v.src = src;
       barra.value = 0;

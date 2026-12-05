@@ -3,6 +3,13 @@
 // única función que sabe transformar eso en algo embebible.
 
 const YOUTUBE_ID_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{6,})/i;
+// Link compartible de un video propio: v/<empresa>-<nombre>/ (lo genera scripts/compartir.py con la
+// misma regla). Acepta la ruta de la versión completa o la -telefono. null si no es un mp4 del portafolio.
+export function enlaceDeVideo(src) {
+  const m = /portfolio\/([^/]+)\/video\/([^/?#]+?)(?:-telefono)?\.mp4/i.exec(src || '');
+  return m ? `${location.origin}/v/${m[1]}-${m[2]}/` : null;
+}
+
 export const ARCHIVO_RE = /\.(mp4|webm|mov)(\?|#|$)/i;
 const VIMEO_ID_RE = /vimeo\.com\/(?:video\/)?(\d+)/i;
 

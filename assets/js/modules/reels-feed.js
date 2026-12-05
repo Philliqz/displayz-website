@@ -2,7 +2,8 @@
 // reel suena y corre solo mientras está en pantalla. Lo abre el botón «Ver reels» del teléfono.
 // Un solo <video> que se mueve al reel activo: Safari iOS solo deja sonar el elemento que arrancó
 // con el toque del usuario; con uno por reel, el sonido se cortaba al deslizar.
-import { svg } from './video-modal.js?v=20261113-2';
+import { svg, compartir } from './video-modal.js?v=20261205-1';
+import { enlaceDeVideo } from './video-provider.js?v=20261205-1';
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -54,6 +55,7 @@ export function abrir(reels, inicio, sonido, alCambiarSonido) {
 
   const cerrar = boton('feed-cerrar', 'Cerrar reels', CERRAR);
   const son = boton('feed-sonido', '', '');
+  const comp = boton('feed-compartir', 'Compartir el link de este reel', svg('compartir'));
   const arriba = boton('feed-arriba', 'Reel anterior', FLECHA('M6 15l6-6 6 6'));
   const abajo = boton('feed-abajo', 'Reel siguiente', FLECHA('M6 9l6 6 6-6'));
   const pintarSonido = () => {
@@ -75,7 +77,7 @@ export function abrir(reels, inicio, sonido, alCambiarSonido) {
   const pista = el('div', 'feed-pista');
   pista.setAttribute('aria-hidden', 'true');
   pista.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 11.2V5.5a1.5 1.5 0 0 1 3 0v5.2l4.3.9a2 2 0 0 1 1.6 2.2l-.6 4.7A2.5 2.5 0 0 1 14.8 21h-3.6a2.5 2.5 0 0 1-2-1l-3.4-4.6a1.4 1.4 0 0 1 2.1-1.8L9 15z" fill="currentColor"/></svg><span>Desliza para ver más</span>';
-  raiz.append(lista, cerrar, son, arriba, abajo, wa);
+  raiz.append(lista, cerrar, son, comp, arriba, abajo, wa);
   if (reels.length > 1 && matchMedia('(pointer: coarse)').matches) raiz.appendChild(pista);
   const quitarPista = () => { pista.classList.add('is-fuera'); setTimeout(() => pista.remove(), 400); };
   setTimeout(quitarPista, 6000);
@@ -97,6 +99,8 @@ export function abrir(reels, inicio, sonido, alCambiarSonido) {
     items[n].insertBefore(video, items[n].querySelector('.feed-info'));
     jugar();
     wa.href = `${waBase}?text=${encodeURIComponent(`Hola, vi el reel «${r.titulo || 'de Displayz'}» y quiero hablar sobre mi marca`)}`;
+    comp.dataset.url = enlaceDeVideo(r.url) || '';
+    comp.hidden = !comp.dataset.url;
     if (n !== inicio) quitarPista();
     arriba.disabled = n === 0;
     abajo.disabled = n === reels.length - 1;
@@ -142,6 +146,7 @@ export function abrir(reels, inicio, sonido, alCambiarSonido) {
     alCambiarSonido(!video.muted);
     if (video.paused) jugar();
   });
+  comp.addEventListener('click', () => compartir(comp.dataset.url));
   arriba.addEventListener('click', () => ir(-1));
   abajo.addEventListener('click', () => ir(1));
   // Tocar el video lo pausa o lo sigue, como en la app.
