@@ -44,17 +44,19 @@
 html { background:#000; color:#fff; font-family:'Inter',sans-serif; scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
 body { background:radial-gradient(120% 50% at 50% 0, rgba(141,0,166,.28), transparent 70%), #000; }
 a { color:inherit; }
-.pantalla { min-height:100svh; display:flex; flex-direction:column; align-items:center; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); }
-header { width:100%; display:flex; justify-content:center; padding-bottom:6px; }
-header img { height:24px; display:block; }
+.pantalla { min-height:100svh; display:flex; flex-direction:column; align-items:center; padding:calc(30px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
+header { width:100%; display:flex; justify-content:center; padding-bottom:10px; }
+header img { height:26px; display:block; }
 .centro { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
-.caja { position:relative; --a:720 / 1280; width:min(100%, 420px, max(200px, calc((100svh - 330px) * var(--a)))); aspect-ratio:var(--a);
+.caja { position:relative; --a:720 / 1280; width:min(100%, 420px, max(200px, calc((100svh - 400px) * var(--a)))); aspect-ratio:var(--a);
   border-radius:22px; overflow:hidden; background:#000; border:1px solid var(--line); box-shadow:0 18px 60px rgba(141,0,166,.25); }
 .caja video { width:100%; height:100%; object-fit:contain; display:block; background:#000; }
-.audio { position:absolute; left:10px; top:10px; display:none; align-items:center; gap:8px; padding:10px 16px; border:0; border-radius:999px;
-  background:rgba(0,0,0,.65); color:#fff; font:600 14px 'Inter',sans-serif; cursor:pointer; backdrop-filter:blur(6px); }
-.audio.on { display:inline-flex; }
-.audio svg { width:18px; height:18px; fill:currentColor; }
+.controles { display:flex; gap:10px; width:100%; max-width:420px; justify-content:center; }
+.ctl { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 10px; white-space:nowrap; border-radius:999px; border:1px solid #3a2d49;
+  background:rgba(255,255,255,.06); color:#fff; font:600 14px 'Inter',sans-serif; cursor:pointer; }
+.ctl svg { width:20px; height:20px; fill:currentColor; flex-shrink:0; }
+.ctl.on { background:#fff; color:#000; border-color:#fff; }
+.ctl:active { filter:brightness(1.15); }
 .info { width:100%; max-width:420px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; }
 h1 { font:700 clamp(22px,6vw,30px)/1.1 'Space Grotesk',sans-serif; text-wrap:balance; }
 .info p { color:var(--muted); font-size:15px; }
@@ -72,7 +74,7 @@ h1 { font:700 clamp(22px,6vw,30px)/1.1 'Space Grotesk',sans-serif; text-wrap:bal
 .mas { padding:36px 0 calc(40px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:30px; align-items:center; }
 .bloque { width:100%; max-width:720px; }
 h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
-.tira { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding:2px 16px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.tira { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:16px; padding:2px 16px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
 .tira::-webkit-scrollbar { display:none; }
 .card { position:relative; flex:0 0 auto; height:230px; aspect-ratio:var(--a); scroll-snap-align:start; border-radius:16px; overflow:hidden; border:1px solid var(--line); text-decoration:none; background:#0d0712; }
 .card.h { height:auto; width:min(76vw,290px); }
@@ -82,7 +84,7 @@ h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
 .card i { position:absolute; z-index:1; top:10px; right:10px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.55); display:grid; place-items:center; }
 .card i::before { content:''; border-left:9px solid #fff; border-top:6px solid transparent; border-bottom:6px solid transparent; margin-left:2px; }
 .acciones { width:100%; max-width:420px; padding:0 16px; display:flex; flex-direction:column; gap:12px; }
-@media (min-width:700px) { .caja { width:min(100%, 420px, max(240px, calc((100svh - 300px) * var(--a)))); } }
+@media (min-width:700px) { .caja { width:min(100%, 420px, max(240px, calc((100svh - 370px) * var(--a)))); } }
 </style>
 </head>
 <body>
@@ -91,7 +93,10 @@ h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
   <div class="centro">
     <div class="caja">
       <video id="v" src="https://displayz-videos.displayz.workers.dev/portfolio/nissan/video/panama-motor-show.mp4" poster="/portfolio/nissan/video/panama-motor-show.jpg" playsinline muted autoplay loop controls preload="auto"></video>
-      <button class="audio on" id="audio" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>Activar el audio</button>
+    </div>
+    <div class="controles">
+      <button class="ctl" id="audio" type="button"></button>
+      <button class="ctl" id="pantalla" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 4h-4v2h6v-6h-2z"/></svg>Pantalla completa</button>
     </div>
     <main class="info">
       <h1>Panamá Motor Show</h1>
@@ -110,10 +115,18 @@ h2 { font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }
 </section>
 <script>
 (function () {
-  var v = document.getElementById('v'), b = document.getElementById('audio');
+  var v = document.getElementById('v'), a = document.getElementById('audio'), p = document.getElementById('pantalla');
+  var MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>Activar audio';
+  var SUENA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Silenciar';
   // El navegador solo deja arrancar solo un video mudo; el toque del botón es el que activa el audio.
-  b.addEventListener('click', function () { v.muted = false; v.volume = 1; v.play(); b.classList.remove('on'); });
-  v.addEventListener('volumechange', function () { if (!v.muted) b.classList.remove('on'); });
+  function pintar() { a.innerHTML = v.muted ? MUDO : SUENA; a.classList.toggle('on', !v.muted); }
+  a.addEventListener('click', function () { v.muted = !v.muted; if (!v.muted) { v.volume = 1; v.play(); } });
+  v.addEventListener('volumechange', pintar);
+  p.addEventListener('click', function () {
+    if (v.requestFullscreen) v.requestFullscreen().catch(function () {});
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone
+  });
+  pintar();
 })();
 </script>
 </body>
