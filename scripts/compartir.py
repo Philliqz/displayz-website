@@ -6,17 +6,22 @@ HTML tal cual. Por eso cada video tiene su página estática, con título, image
 El id sale de la ruta (portfolio/<empresa>/video/<nombre>.mp4 -> <empresa>-<nombre>); la misma regla
 vive en enlaceDeVideo() de assets/js/modules/video-provider.js: si una cambia, cambia la otra.
 
+Diseño de la página (se abre sobre todo en teléfono): primera pantalla con el video centrado, título
+y WhatsApp; segunda con tiras de más videos (de la misma empresa y del mismo tipo) y los botones a la
+sección y a la web completa.
+
 Uso (desde la raíz del sitio):  python3 scripts/compartir.py
 Idempotente: reescribe v/ entero y la parte de /v/ del sitemap. Correrlo tras cada video nuevo
-(videos-web lo hace en --aplicar).
+(videos-web lo hace al publicar).
 """
 import html
 import json
 import re
 import shutil
 import sys
-from urllib.parse import quote
+import unicodedata
 from pathlib import Path
+from urllib.parse import quote
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -25,9 +30,22 @@ SITIO = 'https://displayz.studio'
 VIDEO_BASE = 'https://displayz-videos.displayz.workers.dev/'
 RUTA = re.compile(r'portfolio/([^/]+)/video/([^/]+)\.mp4')
 W, H = 1200, 630
+# Mismo criterio que CONFIG.EVENTOS del sitio: estas etiquetas, si el video es horizontal, viven en Eventos.
+EVENTOS = {'Boda', '15 años', 'Cumpleaños', 'Certamen', 'Evento', 'Feria'}
+MAS = {  # etiqueta del video -> «Ver más …»
+    'Reel para redes': 'reels', 'Boda': 'bodas', '15 años': 'videos de 15 años', 'Cumpleaños': 'cumpleaños',
+    'Certamen': 'certámenes', 'Evento': 'eventos', 'Feria': 'ferias', 'Institucional': 'videos institucionales',
+    'Spot publicitario': 'spots', 'Bienes raíces': 'bienes raíces', 'Video musical': 'videos musicales',
+}
 
 
-def og_imagen(origen: Path, destino: Path) -> tuple[int, int]:
+def slug(t: str) -> str:  # igual que slugify() de portfolio.js
+    t = unicodedata.normalize('NFD', t)
+    t = re.sub(r'[̀-ͯ]', '', t).lower()
+    return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
+
+
+def og_imagen(origen: Path, destino: Path) -> None:
     """1200x630: miniatura centrada sobre su propio fondo desenfocado y oscurecido, con un play."""
     mini = Image.open(origen).convert('RGB')
     ancho, alto = mini.size
@@ -35,7 +53,6 @@ def og_imagen(origen: Path, destino: Path) -> tuple[int, int]:
     arriba = (fondo.height - H) // 2
     fondo = fondo.crop((0, arriba, W, arriba + H)).filter(ImageFilter.GaussianBlur(40))
     fondo = Image.blend(fondo, Image.new('RGB', (W, H), (8, 4, 12)), 0.55)
-    # La miniatura entra entera: vertical a la altura del lienzo, horizontal a casi todo el ancho.
     escala = min((H - 60) / alto, (W - 120) / ancho)
     m = mini.resize((round(ancho * escala), round(alto * escala)), Image.LANCZOS)
     x, y = (W - m.width) // 2, (H - m.height) // 2
@@ -52,7 +69,6 @@ def og_imagen(origen: Path, destino: Path) -> tuple[int, int]:
     logo = logo.resize((190, round(190 * logo.height / logo.width)), Image.LANCZOS)
     fondo.paste(logo, (36, H - logo.height - 30), logo)
     fondo.save(destino, 'JPEG', quality=82, optimize=True)
-    return mini.size
 
 
 PLANTILLA = """<!DOCTYPE html>
@@ -67,7 +83,7 @@ PLANTILLA = """<!DOCTYPE html>
   gtag('js', new Date());
   gtag('config', 'G-Q38R0X46XS');
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>{titulo_pagina}</title>
 <meta name="description" content="{descripcion}">
 <link rel="canonical" href="{url}">
@@ -95,47 +111,76 @@ PLANTILLA = """<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root {{ --violet:#8D00A6; --blue:#0172DC; --teal:#017352; --red:#5C0000; --panel:#0d0712; --line:#241a30; --muted:#b9b3c2; }}
+:root {{ --violet:#8D00A6; --blue:#0172DC; --teal:#017352; --red:#5C0000; --line:#241a30; --muted:#b9b3c2;
+  --grad:linear-gradient(90deg,var(--red) 0%,var(--violet) 12%,var(--blue) 65%,var(--teal) 100%); }}
 * {{ box-sizing:border-box; margin:0; }}
-html {{ background:#000; color:#fff; font-family:'Inter',sans-serif; }}
-body {{ min-height:100dvh; display:flex; flex-direction:column; align-items:center; gap:18px; padding:16px 16px 28px;
-  background:radial-gradient(120% 60% at 50% 0, rgba(141,0,166,.28), transparent 70%), #000; }}
-header {{ width:100%; max-width:720px; display:flex; justify-content:space-between; align-items:center; }}
-header img {{ height:26px; display:block; }}
-header a.mas {{ color:var(--muted); font-size:14px; text-decoration:none; }}
-header a.mas:hover {{ color:#fff; }}
-.caja {{ position:relative; width:100%; max-width:{ancho_max}; aspect-ratio:{aspecto}; max-height:calc(100dvh - 250px); min-height:220px;
-  margin-inline:auto; border-radius:20px; overflow:hidden; background:#000; border:1px solid var(--line); }}
+html {{ background:#000; color:#fff; font-family:'Inter',sans-serif; scroll-behavior:smooth; -webkit-text-size-adjust:100%; }}
+body {{ background:radial-gradient(120% 50% at 50% 0, rgba(141,0,166,.28), transparent 70%), #000; }}
+a {{ color:inherit; }}
+.pantalla {{ min-height:100svh; display:flex; flex-direction:column; align-items:center; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); }}
+header {{ width:100%; display:flex; justify-content:center; padding-bottom:6px; }}
+header img {{ height:24px; display:block; }}
+.centro {{ flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; }}
+.caja {{ position:relative; --a:{a}; width:min(100%, {ancho_max}, max(200px, calc((100svh - 330px) * var(--a)))); aspect-ratio:var(--a);
+  border-radius:22px; overflow:hidden; background:#000; border:1px solid var(--line); box-shadow:0 18px 60px rgba(141,0,166,.25); }}
 .caja video {{ width:100%; height:100%; object-fit:contain; display:block; background:#000; }}
-.audio {{ position:absolute; left:12px; bottom:12px; display:none; align-items:center; gap:8px; padding:10px 16px; border:0; border-radius:999px;
+.audio {{ position:absolute; left:10px; top:10px; display:none; align-items:center; gap:8px; padding:10px 16px; border:0; border-radius:999px;
   background:rgba(0,0,0,.65); color:#fff; font:600 14px 'Inter',sans-serif; cursor:pointer; backdrop-filter:blur(6px); }}
 .audio.on {{ display:inline-flex; }}
 .audio svg {{ width:18px; height:18px; fill:currentColor; }}
-.info {{ width:100%; max-width:720px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; }}
-h1 {{ font:700 clamp(22px,5vw,34px)/1.1 'Space Grotesk',sans-serif; text-wrap:balance; }}
+.info {{ width:100%; max-width:420px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; }}
+h1 {{ font:700 clamp(22px,6vw,30px)/1.1 'Space Grotesk',sans-serif; text-wrap:balance; }}
 .info p {{ color:var(--muted); font-size:15px; }}
-.wa {{ margin-top:10px; display:inline-flex; align-items:center; gap:10px; padding:14px 26px; border-radius:999px; background:#25D366; color:#04210f;
-  font:700 16px 'Space Grotesk',sans-serif; text-decoration:none; }}
-.wa svg {{ width:22px; height:22px; fill:currentColor; }}
-.wa:hover {{ filter:brightness(1.08); }}
-.mas2 {{ margin-top:6px; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }}
+.btn {{ display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:15px 24px; border-radius:999px; border:1px solid transparent;
+  font:700 16px 'Space Grotesk',sans-serif; text-decoration:none; text-align:center; }}
+.btn svg {{ width:22px; height:22px; fill:currentColor; }}
+.wa {{ margin-top:14px; background:#25D366; color:#04210f; }}
+.pri {{ background:var(--grad); color:#fff; }}
+.sec {{ border-color:#3a2d49; color:#fff; background:rgba(255,255,255,.04); }}
+.btn:active {{ filter:brightness(1.12); }}
+.bajar {{ margin-top:10px; padding:8px 14px; color:var(--muted); font-size:13px; text-decoration:none; display:flex; flex-direction:column; align-items:center; gap:2px; }}
+.bajar span {{ display:block; animation:rebote 1.8s ease-in-out infinite; font-size:16px; }}
+@keyframes rebote {{ 0%,100% {{ transform:translateY(0); }} 50% {{ transform:translateY(5px); }} }}
+@media (prefers-reduced-motion:reduce) {{ .bajar span {{ animation:none; }} html {{ scroll-behavior:auto; }} }}
+.mas {{ padding:36px 0 calc(40px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:30px; align-items:center; }}
+.bloque {{ width:100%; max-width:720px; }}
+h2 {{ font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }}
+.tira {{ display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding:2px 16px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }}
+.tira::-webkit-scrollbar {{ display:none; }}
+.card {{ position:relative; flex:0 0 auto; height:230px; aspect-ratio:var(--a); scroll-snap-align:start; border-radius:16px; overflow:hidden; border:1px solid var(--line); text-decoration:none; background:#0d0712; }}
+.card.h {{ height:auto; width:min(76vw,290px); }}
+.card img {{ width:100%; height:100%; object-fit:cover; display:block; }}
+.card::after {{ content:''; position:absolute; inset:45% 0 0; background:linear-gradient(transparent, rgba(0,0,0,.85)); }}
+.card b {{ position:absolute; z-index:1; left:10px; right:10px; bottom:9px; font:600 13px/1.2 'Space Grotesk',sans-serif; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }}
+.card i {{ position:absolute; z-index:1; top:10px; right:10px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.55); display:grid; place-items:center; }}
+.card i::before {{ content:''; border-left:9px solid #fff; border-top:6px solid transparent; border-bottom:6px solid transparent; margin-left:2px; }}
+.acciones {{ width:100%; max-width:420px; padding:0 16px; display:flex; flex-direction:column; gap:12px; }}
+@media (min-width:700px) {{ .caja {{ width:min(100%, {ancho_max}, max(240px, calc((100svh - 300px) * var(--a)))); }} }}
 </style>
 </head>
 <body>
-<header>
-  <a href="/" aria-label="Displayz.Studio"><img src="/assets/images/logotipo.svg" alt="Displayz.Studio"></a>
-  <a class="mas" href="/video.html">Ver más trabajos</a>
-</header>
-<div class="caja">
-  <video id="v" src="{video}" poster="{poster}" playsinline muted autoplay loop controls preload="auto"></video>
-  <button class="audio on" id="audio" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>Activar el audio</button>
-</div>
-<main class="info">
-  <h1>{titulo}</h1>
-  {linea_empresa}
-  <a class="wa" href="{wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.39 1.26 4.81L2 22l5.4-1.36a9.94 9.94 0 0 0 4.64 1.15h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.13-2.9-7C17.17 3.03 14.7 2 12.04 2Zm0 18.11h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.78.83-3.03-.2-.31a8.18 8.18 0 0 1-1.27-4.39c0-4.53 3.7-8.22 8.24-8.22 2.2 0 4.27.86 5.83 2.42a8.16 8.16 0 0 1 2.41 5.82c0 4.53-3.7 8.26-8.24 8.26Zm4.51-6.16c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.14.16-.29.18-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.48-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.36-.77-1.86-.2-.49-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.39 1.01 2.56.12.16 1.75 2.68 4.25 3.75.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.23-.16-.48-.28Z"/></svg>Escríbenos por WhatsApp</a>
-  <a class="mas2" href="/">Conocer Displayz.Studio</a>
-</main>
+<section class="pantalla">
+  <header><a href="/" aria-label="Displayz.Studio"><img src="/assets/images/logotipo.svg" alt="Displayz.Studio"></a></header>
+  <div class="centro">
+    <div class="caja">
+      <video id="v" src="{video}" poster="{poster}" playsinline muted autoplay loop controls preload="auto"></video>
+      <button class="audio on" id="audio" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/></svg>Activar el audio</button>
+    </div>
+    <main class="info">
+      <h1>{titulo}</h1>
+      {linea_empresa}
+      <a class="btn wa" href="{wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.39 1.26 4.81L2 22l5.4-1.36a9.94 9.94 0 0 0 4.64 1.15h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.13-2.9-7C17.17 3.03 14.7 2 12.04 2Zm0 18.11h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.78.83-3.03-.2-.31a8.18 8.18 0 0 1-1.27-4.39c0-4.53 3.7-8.22 8.24-8.22 2.2 0 4.27.86 5.83 2.42a8.16 8.16 0 0 1 2.41 5.82c0 4.53-3.7 8.26-8.24 8.26Zm4.51-6.16c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.14.16-.29.18-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.48-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.36-.77-1.86-.2-.49-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.39 1.01 2.56.12.16 1.75 2.68 4.25 3.75.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.23-.16-.48-.28Z"/></svg>Escríbenos por WhatsApp</a>
+    </main>
+  </div>
+  <a class="bajar" href="#mas">Más trabajos<span aria-hidden="true">↓</span></a>
+</section>
+<section class="mas" id="mas">
+{bloques}
+  <div class="acciones">
+    <a class="btn pri" href="{url_seccion}">Ver más {etiqueta_mas}</a>
+    <a class="btn sec" href="/">Conocer la web completa</a>
+  </div>
+</section>
 <script>
 (function () {{
   var v = document.getElementById('v'), b = document.getElementById('audio');
@@ -149,12 +194,22 @@ h1 {{ font:700 clamp(22px,5vw,34px)/1.1 'Space Grotesk',sans-serif; text-wrap:ba
 """
 
 
+def tarjeta(p: dict) -> str:
+    e = html.escape
+    return (f'<a class="card{" h" if p["horizontal"] else ""}" style="--a:{p["a"]}" href="/v/{p["id"]}/"><img src="/{p["mini"]}" alt="" loading="lazy" decoding="async">'
+            f'<i></i><b>{e(p["titulo"])}</b></a>')
+
+
+def bloque(titulo: str, piezas: list) -> str:
+    if not piezas:
+        return ''
+    return (f'  <div class="bloque"><h2>{html.escape(titulo)}</h2><div class="tira">'
+            + ''.join(tarjeta(p) for p in piezas) + '</div></div>')
+
+
 def main() -> int:
     empresas = json.loads((RAIZ / 'database/empresas.json').read_text())
-    destino = RAIZ / 'v'
-    if destino.exists():
-        shutil.rmtree(destino)
-    ids = []
+    piezas = []
     for c in empresas:
         for v in c.get('videos', []):
             if v.get('provider') != 'archivo':
@@ -163,33 +218,53 @@ def main() -> int:
             if not m:
                 print('ruta sin patrón, se omite:', v['url'], file=sys.stderr)
                 continue
-            id_ = f'{m[1]}-{m[2]}'
-            carpeta = destino / id_
-            carpeta.mkdir(parents=True)
-            mini = RAIZ / (v.get('miniatura_vertical') or v['miniatura'])
-            ancho, alto = og_imagen(mini, carpeta / 'og.jpg')
-            titulo = v['titulo']
-            empresa = '' if c.get('publico') is False else c['nombre']
-            titulo_pagina = f'{titulo} — {empresa}' if empresa else titulo
-            tail = 'Producción audiovisual, fotografía y diseño — Displayz.Studio'
-            descripcion = f'{titulo_pagina}. {tail}'
-            wa_texto = f'Hola, vi el video «{titulo}» y quiero hablar sobre mi marca'
-            horizontal = ancho > alto
-            e = html.escape
-            (carpeta / 'index.html').write_text(PLANTILLA.format(
-                titulo_pagina=e(titulo_pagina), descripcion=e(descripcion), url=f'{SITIO}/v/{id_}/',
-                video=VIDEO_BASE + v['url'], poster='/' + (v.get('miniatura_vertical') or v['miniatura']),
-                titulo=e(titulo), linea_empresa=f'<p>{e(empresa)}</p>' if empresa else '',
-                aspecto=f'{ancho} / {alto}', ancho_max='720px' if horizontal else '420px',
-                wa='https://wa.me/50764498833?text=' + quote(wa_texto),
-            ))
-            ids.append(id_)
+            mini = v.get('miniatura_vertical') or v['miniatura']
+            ancho, alto = Image.open(RAIZ / mini).size
+            piezas.append({
+                'id': f'{m[1]}-{m[2]}', 'v': v, 'empresa_slug': c['slug'], 'nombre': c['nombre'],
+                'publica': c.get('publico') is not False, 'mini': mini, 'titulo': v['titulo'],
+                'evento': v.get('evento') or '', 'ancho': ancho, 'alto': alto,
+                'a': f'{ancho} / {alto}', 'horizontal': ancho > alto,
+            })
+
+    destino = RAIZ / 'v'
+    if destino.exists():
+        shutil.rmtree(destino)
+    e = html.escape
+    for p in piezas:
+        carpeta = destino / p['id']
+        carpeta.mkdir(parents=True)
+        og_imagen(RAIZ / p['mini'], carpeta / 'og.jpg')
+        empresa = p['nombre'] if p['publica'] else ''
+        titulo_pagina = f'{p["titulo"]} — {empresa}' if empresa else p['titulo']
+        descripcion = f'{titulo_pagina}. Producción audiovisual, fotografía y diseño — Displayz.Studio'
+        ev = p['evento']
+        s = slug(ev)
+        url_seccion = f'/eventos.html?tipo={s}' if p['horizontal'] and ev in EVENTOS else f'/video.html?cat={s}'
+        if not ev:
+            url_seccion = '/video.html'
+        propias = [q for q in piezas if q['empresa_slug'] == p['empresa_slug'] and q is not p] if p['publica'] else []
+        parecidas = [q for q in piezas if q['evento'] == ev and q['empresa_slug'] != p['empresa_slug']] if ev else []
+        etiqueta = MAS.get(ev, 'trabajos')
+        bloques = '\n'.join(b for b in (
+            bloque(f'Más de {p["nombre"]}', propias[:8]),
+            bloque(f'Más {etiqueta}', parecidas[:8]),
+        ) if b)
+        wa = 'https://wa.me/50764498833?text=' + quote(f'Hola, vi el video «{p["titulo"]}» y quiero hablar sobre mi marca')
+        (carpeta / 'index.html').write_text(PLANTILLA.format(
+            titulo_pagina=e(titulo_pagina), descripcion=e(descripcion), url=f'{SITIO}/v/{p["id"]}/',
+            video=VIDEO_BASE + p['v']['url'], poster='/' + p['mini'], titulo=e(p['titulo']),
+            linea_empresa=f'<p>{e(empresa)}</p>' if empresa else '', a=p['a'],
+            ancho_max='720px' if p['horizontal'] else '420px', bloques=bloques,
+            url_seccion=url_seccion, etiqueta_mas=e(etiqueta), wa=wa,
+        ))
+
     # Sitemap: las páginas de siempre más una por video; se reescribe solo la parte /v/.
     mapa = RAIZ / 'sitemap.xml'
     lineas = [l for l in mapa.read_text().splitlines() if '/v/' not in l and '</urlset>' not in l]
-    lineas += [f'  <url><loc>{SITIO}/v/{i}/</loc></url>' for i in ids] + ['</urlset>']
+    lineas += [f'  <url><loc>{SITIO}/v/{p["id"]}/</loc></url>' for p in piezas] + ['</urlset>']
     mapa.write_text('\n'.join(lineas) + '\n')
-    print(f'{len(ids)} páginas en v/')
+    print(f'{len(piezas)} páginas en v/')
     return 0
 
 
