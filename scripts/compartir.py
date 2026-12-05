@@ -201,6 +201,7 @@ h2 {{ font:700 22px/1.15 'Space Grotesk',sans-serif; padding:0 16px 14px; }}
   a.addEventListener('click', function () {{ v.muted = !v.muted; if (!v.muted) {{ v.volume = 1; v.play(); }} }});
   v.addEventListener('volumechange', pintar);
   p.addEventListener('click', function () {{
+    v.muted = false; v.volume = 1; v.play().catch(function () {{}}); // pantalla completa = a ver con sonido
     if (v.requestFullscreen) v.requestFullscreen().catch(function () {{}});
     else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone
   }});
